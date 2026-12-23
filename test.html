@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>78-maktab — Informatika Testlari (5–11-sinf, 25 ta test)</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef2ff; margin: 0; padding: 16px; color: #1e293b; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    h1, h2, h3 { margin: 0 0 10px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+    select, input, textarea, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    textarea { width: 100%; min-height: 120px; box-sizing: border-box; }
+    button { background: #4f46e5; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button.sec { background: #0f766e; }
+    button.gray { background: #475569; }
+    button.warn { background: #b91c1c; }
+    .q { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .q label { display: block; margin: 5px 0; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; font-size: 14px; }
+    th { background: #eef2ff; }
+    .ok { color: #15803d; font-weight: 700; }
+    .no { color: #b91c1c; font-weight: 700; }
+    .re { color: #b45309; font-weight: 700; }
+    .muted { color: #64748b; font-size: 13px; }
+    .badge { display: inline-block; background: #e0e7ff; color: #3730a3; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .stats { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0 12px; font-size: 14px; font-weight: 600; }
+    .notice { background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px; padding: 16px; color: #475569; margin: 10px 0; }
+    .banner-ok { background: #dcfce7; border: 1px solid #86efac; color: #14532d; border-radius: 10px; padding: 14px 16px; margin: 10px 0; font-size: 15px; }
+    .banner-warn { background: #fee2e2; border: 1px solid #fca5a5; color: #7f1d1d; border-radius: 10px; padding: 14px 16px; margin: 10px 0; font-size: 15px; }
+    .banner-lock { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; border-radius: 10px; padding: 14px 16px; margin: 10px 0; font-size: 15px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div>
+        <h1>78-maktab — Informatika Test Platformasi (2026/2027)</h1>
+        <p class="muted">5-sinfdan yuqori barcha sinflar (5-A..11-A), aralash variantlar, urinish limiti va qayta ishlash nazorati.</p>
+      </div>
+      <span class="badge">25 test / sinf</span>
+    </div>
+    <div class="row">
+      <button onclick="switchTab('student')">Bosh oyna / O‘quvchi bo‘limi</button>
+      <button class="sec" onclick="openTeacherAuth()">O‘qituvchi bo‘limi (Parol)</button>
+      <button class="gray" id="lockBtn" onclick="lockTeacher()" style="display:none;">Chiqish / Qulflash</button>
+    </div>
+  </div>
+
+  <!-- O'QUVCHI / BOSH OYNA -->
+  <div id="studentView" class="card">
+    <h2>Test ishlash</h2>
+    <div id="lastSubmitBanner"></div>
+    <div class="row">
+      <select id="sinfSelect" onchange="onStudentClassChange()"></select>
+      <select id="studentSelect" style="min-width:320px;" onchange="onStudentNameChange()" disabled></select>
+    </div>
+    <div id="attemptInfo" class="muted" style="margin-bottom:8px;"></div>
+    <div id="quizGate" class="notice">Avval <b>sinf</b>ni va <b>ism-familiya</b>ngizni tanlang — shundan keyin 25 talik test chiqadi.</div>
+    <div id="quizArea" style="display:none;">
+      <div id="quizContainer"></div>
+      <button onclick="finishQuiz()">Testni yakunlash va yuborish</button>
+    </div>
+  </div>
+
+  <!-- PAROL -->
+  <div id="authView" class="card" style="display:none;">
+    <h2>O‘qituvchi bo‘limiga kirish</h2>
+    <p class="muted">Parolni kiriting.</p>
+    <div class="row">
+      <input id="passInput" type="password" placeholder="Parol" onkeydown="if(event.key==='Enter') checkPass()" />
+      <button onclick="checkPass()">Kirish</button>
+      <button class="gray" onclick="switchTab('student')">Bekor qilish</button>
+    </div>
+    <div id="authMsg" class="no"></div>
+  </div>
+
+  <!-- O'QITUVCHI -->
+  <div id="teacherView" class="card" style="display:none;">
+    <h2>O‘qituvchi nazorati: Kim ishladi / Qayta ishladi / Kim ishlamadi</h2>
+    <div class="row">
+      <select id="filterSinf" onchange="renderTeacher()"></select>
+      <label class="muted">Urinish limiti: <input id="attemptLimitInput" type="number" min="1" max="20" value="1" style="width:72px;" /></label>
+      <button onclick="saveAttemptLimit()">Urinishlarni belgilash</button>
+      <input type="file" id="rosterFile" accept=".txt,.csv" onchange="handleFileUpload(event)" />
+      <button class="sec" onclick="exportCSV()">CSV (Excel) yuklash</button>
+      <button class="gray" onclick="unlockSelectedStudentDevice()">Tanlangan o‘quvchi qurilmasini ochish</button>
+      <button class="warn" onclick="resetResults()">Sinf natijalarini tozalash</button>
+    </div>
+    <div class="stats" id="statsBox"></div>
+    <h3>Sinf ro‘yxatini tahrirlash / yangilash</h3>
+    <textarea id="rosterText"></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button onclick="saveRosterFromText()">Ro‘yxatni saqlash</button>
+    </div>
+    <div class="row" style="margin-top:10px;">
+      <select id="teacherStudentSelect" style="min-width:320px;"></select>
+      <span class="muted">Qurilma bog‘lash: har bir o‘quvchi o‘z qurilmasida biriktiriladi; boshqasi uning nomidan kira olmaydi.</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>F.I.Sh.</th>
+          <th>Holat</th>
+          <th>Qayta ishladi</th>
+          <th>Urinishlar</th>
+          <th>Oxirgi ball (25 dan)</th>
+          <th>Vaqt</th>
+          <th>Qurilma</th>
+        </tr>
+      </thead>
+      <tbody id="teacherBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const TEACHER_PASS = "6123";
+const DB_KEY = "maktab78_inf_25test_v4";
+const DEVICE_KEY = "maktab78_device_id_v1";
+const LETTERS = ["A", "B", "C", "D"];
+let isTeacherUnlocked = false;
+let activeSession = null;
+
+function getDeviceId() {
+  let id = localStorage.getItem(DEVICE_KEY);
+  if (!id) {
+    id = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+    localStorage.setItem(DEVICE_KEY, id);
+  }
+  return id;
+}
+
+const INITIAL_ROSTER = {"10-A": ["ARALOVA DILAFRUZ MAMASOLI QIZI", "SUYUNOVA GULSEVAR SUNATILLO QIZI", "ASATULLAYEVA SHABBONA ISMOIL QIZI", "SORIYEVA ZIYODA FAXRIDDIN QIZI", "SORIYEVA DILNURA FARXOD QIZI", "SORIYEVA NOILA XASAN QIZI", "JURAKULOVA DILNOZA UTAMUROD QIZI", "ESHONQULOVA JASMINA NE’MAT QIZI", "ЭЛИБОЕВА ЗУХРА ШЕРАЛИ ҚИЗИ", "JO‘RAQULOV XUSHNUDBEK AKBAR O‘G‘LI", "SAYDULLAYEV ASADBEK DILMUROD O‘G‘LI", "AMRILLAYEVA MALIKA AKRAM QIZI", "AXMATOVA RAYXONA AKBARJON QIZI", "TURABOYEVA LOLA JASURBEK QIZI", "NISHONOVA SHABNAM SHOMIRZA QIZI", "NOMOZBOYEVA RUXSHONA SHAROFIDDIN QIZI", "TOSHMATOVA SOHIBA ZIYODULLA QIZI", "ЧУТБОЕВ АБДУСИДДИҚ БОБОМУРОД ЎҒЛИ", "RAXMATULLAYEV OG‘ABEK OYBEK O‘G‘LI", "МАМАДАЛИЕВ САРВАРБЕК ШОКИР ЎҒЛИ", "JABBAROVA TOZZAGUL AKBAR QIZI"], "11-A": ["SHERMATOV TEMURBEK ISMOIL O‘G‘LI", "YUSUFOVA SHAXZODA AXROR QIZI", "XUDOYQULOVA ZUXRA AKRAM QIZI", "XUDOYQULOVA FOTIMA AKRAM QIZI", "TURSUNBOYEVA ZAXRO FAXRIDDIN QIZI", "SHERMATOV OZODBEK SHAYMUROD O‘G‘LI", "XIDIROVA ODINA ALI QIZI", "OMONOVA TURSUNOY XUSAN QIZI", "SORIYEV SANJAR FAXRIDDIN O‘G‘LI", "NOMOZBOYEVA DILNOZA SHAROFIDDIN QIZI", "MAXAMMADIYEVA E'ZOZA RAVSHAN QIZI", "ELIBOYEVA FARANGIS SHERZOD QIZI", "ABDURAXMONOV IBROHIM AXROR O‘G‘LI", "QOZOQBOYEVA ZARINA XUDOYBERDI QIZI", "XAYRULLAYEVA MUSLIMA AKMALJON QIZI", "ТОЖИҚУЛОВА МАРЖОНА БОБИР ҚИЗИ", "ABDUSATTOROV ODILBEK ABDUMAJID O‘G‘LI", "BOLG‘ABOYEV SAMATILLO SHERQO‘ZI O‘G‘LI", "KENJAYEV FAYOZBEK BEKTEMIR O‘G‘LI", "SAYDULLAYEVA SARVINOZ AKBAR QIZI", "SORIYEVA SABINA TO‘LQINJON QIZI", "SHAVKATILLOYEV MAVLON TOSHBOY O‘G‘LI", "RAXMONQULOVA O‘G‘ILOY SAYDAZIM QIZI", "TOSHTEMIROV IBROXIM XASAN O‘G‘LI", "TEMIROV JAVOXIR AKMAL O‘G‘LI", "XUDOYQULOVA MARJONA TOSHNIYOZ QIZI"], "5-A": ["DEXKONOV FIRDAVS OYBEK O`G`LI", "ABDIRASULOVA GO`ZAL XURSHIDOVNA", "RAXMONOV ZAFAR DILMUROD O`G`LI", "JUMABOYEVA ZIYODA AXROR QIZI", "ABDUSATTOROVA MOHINUR SUNNATULLO QIZI", "SUVONOV ELBEK SANJAR O‘G‘LI", "RAHMATULLAYEVA GULHIDA OTABEK QIZI", "XUDOYQULOV DALER TOSHNIYOZ O`G`LI", "OLIMJONOVA RA`NO ORIFJON QIZI", "TUROBOYEV BOBUR AKBAR O`G`LI", "ULJABOYEV JONIBEK OTABEK O`G`LI", "BAXTIYOROVA FARANGIZ KAMOLIDDIN QIZI", "ABDISATTOROV SARVARBEK ABDUMALIK O`G`LI", "ASATULLAYEV JURABEK QALDIBEK O`G`LI", "ABDURAXMONOVA ZAHRO OLLOYOR QIZI", "MIRKOMILOV AKBARJON MIRKOMIL O`G`LI", "MIXLIBOYEVA DIYORA XURSHID QIZI", "JURAQULOV ASILBEK UTAMUROD O`G`LI", "ABDUTOLIBOVA CHAROS SUNNAT QIZI", "XAYRULLAYEVA MADINA AKMALJON QIZI", "SHAVKATILLAYEVA MUMINA BEKZOD QIZI"], "5-B": ["EGAMKULOV MURODBEK OTAULLA O`G`LI", "TOSHTEMIROV ODILBEK IKROM O`G`LI", "RAXMATULLAYEVA SARVINA SHERZOD QIZI", "ALISHEROVA NAFISA SHOXIMARDON QIZI", "MUQIMOVA KUMUSHBIBI QUVONDIQ QIZI", "MUXTAROV SARDOR QAYTAR O`G`LI", "SUYUNDIKOVA SHUKRONA SHERALI QIZI", "MAMITOV KAMRONBEK YOLQIN O`G`LI", "QODIROVA NODIRA MAMARASUL QIZI", "BUTAYEV AZIZBEK AXMAT O`G`LI", "IRGASHEVA SARVINOZ UTKIR QIZI", "KARIMOVA MALIKA XALIM QIZI", "XASANOVA MUYASSAR SAYFIDDIN QIZI", "ABDALIMOVA MUBINA SA`DULLO QIZI", "ASATULLAYEV DIYORBEK ISROIL O‘G‘LI", "AXROROV MIRANSHOH AXROR O`G`LI", "RAXMONKULOVA FARZONA BEKZOD QIZI", "TOLLIBOYEV SHOHRUZ BOBOMUROD O`G`LI", "ISMATULLOYEVA SABINA G`ANISHER QIZI", "TOSHTEMIROV ULUG`BEK FARHOD O`G`LI", "NISHANOV OZODBEK DILSHOD O`G`LI", "YARASHEV ULUG`BEK ABDUJALIL O`G`LI", "UMAROVA MOHINABONU BEGMAT QIZI"], "6-A": ["ISKANDAROVA SHOIRA JAXONGIR QIZI", "SARIYEV OMADBEK TO`LQINJON O`G`LI", "SHAVKATILLOYEV RASUL NE`MATULLA O`G`LI", "SHAVKATILLAYEVA SHODIYONA TOSHBOY QIZI", "JABBOROV MUHAMMAD AKBAR O`G`LI", "TEMIROVA MUNAVVAR NURMUXAMMAD QIZI", "PULATOVA SHAHLO BUNYOD QIZI", "ABDISODIKOVA GULZODA ABDULAZIZ QIZI", "ABDISODIQOVA OZODA NODIR QIZI", "ABDUSATTOROVA BAXTINISO ABDUMAJID QIZI", "JALOLOV MUHAMMADALI NURILLO O`G`LI", "KAXARBOYEVA HUMORA XUSAN QIZI", "SHERMATOVA SARVINOZ ISROIL QIZI", "XUDOYKULOV AZIZBEK NURJON O`G`LI", "ZAYNITDINOVA CHAROS SHERBO`TA QIZI", "QUNISHOVA SABRINA O`TKIR QIZI", "RAHMONQULOVA ZAHRO SAYDAZIM QIZI", "BAXTIYOROVA E`ZOZA IXTIYOR QIZI", "RAXMATULLAYEVA HILOLA BAXODIR QIZI", "SAYDULLAYEVA GULSEVAR DILMUROD QIZI", "AXMATOVA ZAHRO AKRAM QIZI", "KOZAKBOYEVA AZIZA SHERZOD QIZI", "XUROZBOYEVA SARVINOZ DILMUROD QIZI", "MUXTOROVA MUBINABONU SHUXRAT QIZI", "RAXMATULLOYEV SHERBEK SHERZOD O`G`LI"], "6-B": ["DEHQONOVA MALIKA ALISHER QIZI", "O`KTAMOVA XUMORA ILXOM QIZI", "XOLBOYEVA GULRUX SOXIB QIZI", "TOSHTEMIROVA LOLA AXROR QIZI", "JUMABOYEVA JASMINA ANVAR QIZI", "MIXLIBOYEV ODILBEK NURIDDIN O`G`LI", "BOLG`ABOYEVA YASMINA SHERG`OZI QIZI", "JUMABOYEVA MADINA AXROR QIZI", "XIDIROV ADHAM ALI O`G`LI", "ABDURAXMONOVA MAFTUNA AXROR QIZI", "BOLG`ABOYEV AZIZBEK BEKZOD O`G`LI", "NORBOYEVA MOHINA ABDULLA QIZI", "ALIMOV JASUR O`TKIR O`G`LI", "ZARIPOVA SHAHRIZODA FAXRIDDIN QIZI", "AKBAROVA RUXSHONA SHOKIR QIZI", "TUROBOYEV ELNUR AKBAR O`G`LI", "QUVATOV ISOQ URALBOY O`G`LI", "SAYITKULOVA FARANGIZ OBID QIZI", "TOSHTEMIROV KOMILJON KAMOL O`G`LI", "ISKANDAROVA ZAHRO ILXOM QIZI", "TURSINBOYEVA SHABNAM ILIYOS QIZI", "NOMOZBOYEVA MUSLIMA ZAYNIDIN QIZI", "YARASHEVA ZIYODA ABDUJALIL QIZI", "ELMURATOVA SEVARA SARDOR QIZI", "ABDUKARIMOV AZIMJON ASROR O`G`LI"], "7-A": ["TURABOYEV JAVLONBEK JASURBEK O`G`LI", "TURSINBOYEV ADHAM ZAFAR O`G`LI", "ULJABOYEV FERUZ OTABEK O`G`LI", "YUSUPOVA IRODA AXROR QIZI", "UKTAMOV FARIDUN SHERALI O`G`LI", "UKTAMOVA SABINA ILXOM QIZI", "SHUXRATOV AZIZBEK SHUXRAT O`G`LI", "JUMABOYEV JAVLON ANVAR O‘G‘LI", "ALISHEROVA SHAHZODA SHOXIMARDON QIZI", "KAXARBOYEVA MUNISA XUSAN QIZI", "OLIMJONOVA OSIYO ORIFJON QIZI", "BAXTIYOROVA DILNURA IXTIYOR QIZI", "ABDISODIKOV ASOMIDDIN ABDULAZIZ O`G`LI", "TOSHTEMIROVA SEVINCH IKROM QIZI", "SORIYEVA OZODA HASAN QIZI", "JUMABOYEV QUVONCHBEK ZOYIR O`G`LI", "CHUTBOYEV SIROJIDDIN BOBOMUROD O`G`LI", "SHUKURILLAYEV DILSHOD AXROR O`G`LI", "KARIMOV BEHRUZ XALIM O`G`LI", "QUVATOV ISMOIL URALBOY O`G`LI", "ABDUSATTAROV IBROHIM SUNNATULLO O`G`LI", "ABDIXAKIMOV AHMAD BEKZOD O`G`LI", "AMRILLAEV NAVRUZBEK AKRAM O`G`LI", "BAXTIYOROVA YULDUZ KAMOLIDDIN QIZI", "DEHQONOVA ZIYODA ALISHER QIZI", "MUXTOROV BEHRUZ G`AYRAT O`G`LI", "BAXRIDDINOVA HILOLA HUSNIDDIN QIZI", "JO`RAKULOV JAMSHID AKBAR O`G`LI", "TOSHTEMIROVA MUBINA XASAN QIZI"], "8-A": ["АБДИСОДИҚОВА АМИНА НОДИР ҚИЗИ", "АХМАТОВА ОДИНА АКБАРЖОН ҚИЗИ", "ХУДОЙҚУЛОВ ТОХИР АКРАМ ЎҒЛИ", "СИНДОРОВА КАМОЛА ИСМОИЛ ҚИЗИ", "САРИЕВ ЖАҲОНГИР УЧҚУН ЎҒЛИ", "САФАРОВА КУМУШБИБИ ДАВРОН ҚИЗИ", "NISHANOVA MUSHTARINA DILSHOD QIZI", "НАЗБИДДИНОВ АЗИЗБЕК РУСТАМ ЎҒЛИ", "ИСМАТУЛЛАЕВ ОЗОДБЕК ХУСАН ЎҒЛИ", "СУЮНОВА БЕҒУБОР СУНАТИЛЛО ҚИЗИ", "НОМОЗБОЕВА МАЛИКА ЗАЙНИДИН ҚИЗИ", "РАҲМАТУЛЛАЕВА МУЪТАБАР БАҲОДИР ҚИЗИ", "АБДУКАРИМОВА МУБОРАК АСРОР ҚИЗИ", "ШАВКАТИЛЛАЕВ ХУШНИД НЕЪМАТУЛЛА ЎҒЛИ", "ТОШТЕМИРОВА ИРОДА ФАХРИДДИН ҚИЗИ", "БЕРДИҚУЛОВА РАЙХОНА ЖАМШИД ҚИЗИ", "ҚУВАТОВ АБДУҒАНИ АБДУҚАЮМ ЎҒЛИ", "БОЛҒАБОЕВА ЧАРОС ШЕРЗОД ҚИЗИ", "ХОЛБОЕВА ЧАРОС СОХИБ ҚИЗИ", "ШЕРМАТОВ АСИЛБЕК ШОЙМУРОД ЎҒЛИ", "RAXMATULLAYEV ODILBEK OYBEK O`G`LI", "ХУДОЙҚУЛОВА УМИДА НУРЖОН ҚИЗИ", "ХУДОЙҚУЛОВ ДИЁРБЕК ТОШНИЁЗ ЎҒЛИ", "САЙИТҚУЛОВА ЭЪЗОЗА ОБИД ҚИЗИ", "ZAYNITDINOVA GULSEVAR SHERBO`TA QIZI", "ҚОЗАҚБОЕВ НУРБЕК ХУДОЙБЕРДИ ЎҒЛИ"], "9-A": ["АХМАТОВА ДИНОРА АКРАМ ҚИЗИ", "ҚОДИРОВА НОЗИМА МАМАРАСУЛ ҚИЗИ", "БАҲРИДДИНОВА ФАРАНГИЗ ҲУСНИДДИН ҚИЗИ", "ХИДИРОВА ЖАСМИНА АЛИ ҚИЗИ", "ШЕРМАТОВА СЕВИНЧ ИСРОИЛ ҚИЗИ", "АБДУСОДИҚОВА КУМУШ НОДИР ҚИЗИ", "ТОШТЕМИРОВА САБРИНА УЛУҒБЕК ҚИЗИ", "ФАЙЗУЛЛАЕВ ШОДИБЕК ЎТКИР ЎҒЛИ", "ХАЙРУЛЛАЕВ ФИРДАВС АКМАЛЖОН ЎҒЛИ", "ШЕРМАТОВ КЕЛДИЁР ИСМОИЛ ЎҒЛИ", "МУСОЕВ ДАВРОНБЕК МИРЖАЛОЛ ЎҒЛИ", "ХАСАНОВА САИДА САЙФИДДИН ҚИЗИ", "NISHANOVA SHABBONA DILSHOD QIZI", "Журақулов Шерали Ислом ўғли", "ТУРСИНБОЕВА МАРЖОНА ЗАФАР ҚИЗИ", "ЖУМАБОЕВА СЕВИНЧ ЁҚУБ ҚИЗИ", "ХЎРОЗБОЕВА САБИНА ДИЛМУРОД ҚИЗИ", "ТОЛЛИБОЕВ БЕҲРУЗЖОН БОБОМУРОД ЎҒЛИ", "САФАРОВА СЕВАРА ДАВРОН ҚИЗИ", "ҚЎНИШОВА ФАРАНГИЗ ЎТКИР ҚИЗИ", "МАМИТОВ АСИЛБЕК ЁЛҚИН ЎҒЛИ", "НИЗОМОВ ШЕРБЕК ШОКИР ЎҒЛИ", "ДАСТАМОВ ДОСТОН ХУРШИД ЎҒЛИ", "АСАТУЛЛОЕВА ГУЛРУХ ИСРОИЛ ҚИЗИ"]};
+const BANK = {"10-A": [["O‘n oltilik sanoq sistemasida 'A' nimaga teng?", ["10", "15", "9", "11"], 0], ["FIFO tamoyili qaysi tuzilmaga xos?", ["Navbat (Queue)", "Graf", "Daraxt", "Stek"], 0], ["CPU’dagi kesh xotiraning vazifasi?", ["Rasm chizish", "Tezkor ma’lumot almashish", "Doimiy arxiv", "Tarmoq kabeli"], 1], ["Kompilyator vazifasi?", ["IP berish", "Matnni tarjima qilish", "USB formatlash", "Kodni biryo‘la mashina kodiga tarjima qilish"], 3], ["Ikkilik 1010 soni o‘nlikda nechaga teng?", ["10", "14", "12", "8"], 0], ["LIFO tamoyili qaysi tuzilmaga xos?", ["Navbat", "Massiv", "Stek (Stack)", "Jadval"], 2], ["1 bayt nechta bitdan iborat?", ["8", "32", "4", "16"], 0], ["Asosiy xotira (RAM) qanday xotira?", ["Magnit lenta", "ROM", "Doimiy optik", "Uchuvchan (volatile)"], 3], ["Interpretatorning kompilyatordan farqi?", ["EXE yaratadi", "Satrma-satr bajaradi", "BIOS o‘zgartiradi", "Kabel tekshiradi"], 1], ["Ikkilik 111 soni o‘nlikda?", ["5", "7", "6", "8"], 1], ["O‘n oltilikda eng katta raqam/belgi?", ["D", "9", "F", "E"], 2], ["ASCII nimani kodlaydi?", ["Kuchlanish", "Belgilar va matn", "Faqat video", "Harorat"], 1], ["ALU vazifasi?", ["Chop etish", "Saqlash", "Arifmetik va mantiqiy amallar", "Skanerlash"], 2], ["Registerlar qayerda joylashadi?", ["Monitor ichida", "Protsessor ichida", "Printerda", "Klaviatura ichida"], 1], ["Mashina kodi qanday ko‘rinishda?", ["RGB", "O‘nlik", "Lotincha", "Ikkilik (0 va 1)"], 3], ["Sanoq sistemasining asosi nima?", ["Ishlatiladigan belgilar soni", "Ekran o‘lchami", "Kabel uzunligi", "RAM hajmi"], 0], ["Ikkilik qo‘shishda 1 + 1 natijasi?", ["2", "1", "0", "10 (2-lik)"], 3], ["SSD ning HDD dan afzalligi?", ["Tezroq va mexanik qismlarsiz", "Arzonroq", "Shovqinli", "Kattaroq"], 0], ["Shina (Bus) vazifasi?", ["Chop", "Komponentlar aro signal uzatish", "Quvvatlash", "Sovutish"], 1], ["Operatsion tizim yadrosi?", ["Sheet", "Kernel", "Browser", "Codec"], 1], ["O‘nlik 15 o‘n oltilikda?", ["A", "E", "C", "F"], 3], ["Binar qidiruv qanday ro‘yxatda ishlaydi?", ["Tasodifiy", "Saralangan", "Matnli", "Bo‘sh"], 1], ["Murakkablik O(1) nimani bildiradi?", ["Doimiy vaqt", "Logarifmik", "Eksponentsial", "Kvadratik"], 0], ["BIOS vazifasi?", ["Yuklashda apparatni tekshirish", "Audio tahrir", "Tarjima", "Jadval chizish"], 0], ["Bit chuqurligi ortishi nimaga ta’sir qiladi?", ["Klaviatura", "Kabel", "Sichqoncha", "Ranglar aniqligiga"], 3]], "11-A": [["Xavfsiz veb-protokol qaysi?", ["Telnet", "FTP", "HTTP", "HTTPS"], 3], ["SQL’da ma’lumot olish buyrug‘i?", ["SELECT", "DROP", "UPDATE", "INSERT"], 0], ["DNS vazifasi nima?", ["Domen nomini IP-manzilga moslash", "Shrift yuklash", "Parol buzish", "Fayl siqish"], 0], ["Ikki faktorli autentifikatsiya (2FA) nima beradi?", ["Tezroq internet", "Arzon hosting", "Ko‘proq RAM", "Qo‘shimcha himoya qatlami"], 3], ["HTML’da giperhavola tegi qaysi?", ["<a>", "<link>", "<url>", "<href>"], 0], ["SQL’da yangi yozuv qo‘shish buyrug‘i?", ["SELECT", "INSERT INTO", "DELETE", "ALTER"], 1], ["SQL’da yozuvni o‘zgartirish buyrug‘i?", ["SHOW", "UPDATE", "CREATE", "GRANT"], 1], ["IPv4 manzil nechta bitdan iborat?", ["16", "64", "32", "128"], 2], ["MAC manzil qaysi qatlamga yaqin?", ["Kanal (Data Link)", "Amaliy", "Taqdimot", "Sessiya"], 0], ["Firewall vazifasi?", ["Kuler", "Tarmoq trafigini filtrlash", "Rasm kesish", "Arxivlash"], 1], ["SQL injection nima?", ["Baza so‘roviga zararli kod kiritish", "RAM to‘lishi", "Kabel uzilishi", "Monitor xatosi"], 0], ["HTTP 404 kodi nimani bildiradi?", ["Ruxsat berildi", "Server yangilandi", "Muvaffaqiyat", "Sahifa topilmadi"], 3], ["Shifrlashning maqsadi?", ["Kattalashtirish", "Ma’lumotni o‘qib bo‘lmas qilish", "Tezlashtirish", "Chop"], 1], ["VPN nima beradi?", ["Xavfsiz tunnel ulanishi", "Yangi CPU", "Sifatli ovoz", "Katta HDD"], 0], ["JSON formati nima uchun ishlatiladi?", ["Ma’lumot almashish", "BIOS", "Video", "Audio"], 0], ["API nima?", ["Dasturlar aro interfeys", "Monitor", "Antivirus", "Klaviatura"], 0], ["Phishing hujumidan himoya?", ["Parolni yozish", "Antivirus o‘chirish", "Wi-Fi ochiq qoldirish", "Manzilni tekshirish va 2FA"], 3], ["DDoS hujum mohiyati?", ["Keshlash", "Ko‘p so‘rov bilan xizmatni to‘xtatish", "Fayl siqish", "Shrift o‘zgartirish"], 1], ["SQL’da jadval yaratish?", ["TRUNCATE", "SELECT", "CREATE TABLE", "DROP DB"], 2], ["CSS vazifasi?", ["BIOS", "Sahifa dizayni va uslubi", "Baza boshqaruvi", "Kompilyatsiya"], 1], ["Cookie nima?", ["Protsessor", "Brauzerda saqlanadigan kichik ma’lumot", "Kabel", "SSD"], 1], ["Hash funksiyaning xossasi?", ["Bir tomonlama (qaytarilmaydi)", "Audio", "Rasm formati", "Arxiv"], 0], ["LAN qanday tarmoq?", ["Global sun’iy yo‘ldosh", "Optik", "Mobil", "Mahalliy tarmoq"], 3], ["SQL’da filtrlash kalit so‘zi?", ["GROUP", "JOIN", "WHERE", "ORDER"], 2], ["Zaxira nusxa (Backup) qoidasi?", ["0-0-0", "3-2-1 tamoyili", "9-9-9", "1-1-1"], 1]], "5-A": [["Kiritish qurilmasi qaysi?", ["Klaviatura", "Monitor", "Kalonka", "Proyektor"], 0], ["Chiqarish qurilmasi qaysi?", ["Skaner", "Mikrofon", "Printer", "Sichqoncha"], 2], ["Matn hujjati kengaytmasi?", [".jpg", ".docx", ".mp3", ".avi"], 1], ["Yangi qatorga o‘tish tugmasi?", ["Ctrl", "Alt", "Shift", "Enter"], 3], ["Fayllarni guruhlash elementi?", ["Papka", "Kuler", "USB", "Kabel"], 0], ["O‘chirish tugmasi?", ["Tab", "Home", "End", "Delete"], 3], ["Rasm fayli formati?", [".zip", ".png", ".xls", ".ppt"], 1], ["Sichqonchaning o‘ng tugmasi nima beradi?", ["Kontekst menyu", "O‘chirish", "Qayta yuklash", "Ovoz"], 0], ["Nusxa olish klavishlari?", ["Ctrl+S", "Ctrl+V", "Ctrl+Z", "Ctrl+C"], 3], ["Qo‘yish (paste) klavishlari?", ["Ctrl+C", "Ctrl+V", "Ctrl+P", "Ctrl+X"], 1], ["Saqlash klavishlari?", ["Ctrl+F", "Ctrl+N", "Ctrl+O", "Ctrl+S"], 3], ["Amalni bekor qilish?", ["Ctrl+B", "Ctrl+U", "Ctrl+A", "Ctrl+Z"], 3], ["Barcha matnni belgilash?", ["Ctrl+L", "Ctrl+A", "Ctrl+E", "Ctrl+R"], 1], ["Qalin shrift tugmalari?", ["Ctrl+B", "Ctrl+I", "Ctrl+K", "Ctrl+U"], 0], ["Kursiv shrift tugmalari?", ["Ctrl+U", "Ctrl+H", "Ctrl+I", "Ctrl+B"], 2], ["Tagiga chizish tugmalari?", ["Ctrl+D", "Ctrl+I", "Ctrl+B", "Ctrl+U"], 3], ["Chop etish buyrug‘i?", ["Ctrl+V", "Ctrl+P", "Ctrl+S", "Ctrl+X"], 1], ["Qidirish oynasi?", ["Ctrl+J", "Ctrl+M", "Ctrl+H", "Ctrl+F"], 3], ["Katta harf rejimi?", ["Scroll Lock", "Insert", "Num Lock", "Caps Lock"], 3], ["Arxiv fayl formati?", [".ttf", ".bmp", ".wav", ".zip"], 3], ["Audio fayl kengaytmasi?", [".doc", ".pdf", ".csv", ".mp3"], 3], ["Video fayl kengaytmasi?", [".rtf", ".mp4", ".txt", ".ini"], 1], ["Qisqa vaqtli xotira?", ["HDD", "DVD", "SSD", "RAM"], 3], ["Kompyuterni to‘g‘ri o‘chirish?", ["Reset", "Monitorni o‘chirish", "Shut down", "Simni sug‘urish"], 2], ["Skaner vazifasi?", ["Qog‘ozni raqamlashtirish", "Chop etish", "Saqlash", "Ovoz chiqarish"], 0]], "5-B": [["Kiritish qurilmasi qaysi?", ["Proyektor", "Klaviatura", "Kalonka", "Monitor"], 1], ["Chiqarish qurilmasi qaysi?", ["Skaner", "Printer", "Mikrofon", "Sichqoncha"], 1], ["Matn hujjati kengaytmasi?", [".mp3", ".jpg", ".avi", ".docx"], 3], ["Yangi qatorga o‘tish tugmasi?", ["Shift", "Alt", "Ctrl", "Enter"], 3], ["Fayllarni guruhlash elementi?", ["Kuler", "USB", "Kabel", "Papka"], 3], ["O‘chirish tugmasi?", ["Delete", "Tab", "Home", "End"], 0], ["Rasm fayli formati?", [".zip", ".xls", ".png", ".ppt"], 2], ["Sichqonchaning o‘ng tugmasi nima beradi?", ["O‘chirish", "Ovoz", "Qayta yuklash", "Kontekst menyu"], 3], ["Nusxa olish klavishlari?", ["Ctrl+S", "Ctrl+V", "Ctrl+Z", "Ctrl+C"], 3], ["Qo‘yish (paste) klavishlari?", ["Ctrl+C", "Ctrl+V", "Ctrl+P", "Ctrl+X"], 1], ["Saqlash klavishlari?", ["Ctrl+N", "Ctrl+F", "Ctrl+S", "Ctrl+O"], 2], ["Amalni bekor qilish?", ["Ctrl+Z", "Ctrl+U", "Ctrl+A", "Ctrl+B"], 0], ["Barcha matnni belgilash?", ["Ctrl+E", "Ctrl+R", "Ctrl+L", "Ctrl+A"], 3], ["Qalin shrift tugmalari?", ["Ctrl+I", "Ctrl+B", "Ctrl+K", "Ctrl+U"], 1], ["Kursiv shrift tugmalari?", ["Ctrl+B", "Ctrl+U", "Ctrl+I", "Ctrl+H"], 2], ["Tagiga chizish tugmalari?", ["Ctrl+I", "Ctrl+D", "Ctrl+U", "Ctrl+B"], 2], ["Chop etish buyrug‘i?", ["Ctrl+V", "Ctrl+P", "Ctrl+X", "Ctrl+S"], 1], ["Qidirish oynasi?", ["Ctrl+M", "Ctrl+F", "Ctrl+J", "Ctrl+H"], 1], ["Katta harf rejimi?", ["Scroll Lock", "Caps Lock", "Num Lock", "Insert"], 1], ["Arxiv fayl formati?", [".zip", ".ttf", ".wav", ".bmp"], 0], ["Audio fayl kengaytmasi?", [".csv", ".mp3", ".pdf", ".doc"], 1], ["Video fayl kengaytmasi?", [".ini", ".mp4", ".txt", ".rtf"], 1], ["Qisqa vaqtli xotira?", ["RAM", "HDD", "SSD", "DVD"], 0], ["Kompyuterni to‘g‘ri o‘chirish?", ["Shut down", "Simni sug‘urish", "Monitorni o‘chirish", "Reset"], 0], ["Skaner vazifasi?", ["Saqlash", "Chop etish", "Qog‘ozni raqamlashtirish", "Ovoz chiqarish"], 2]], "6-A": [["Kuchli parol belgisi?", ["qwerty", "Sana", "Harf+raqam+belgi", "12345"], 2], ["1 KB nechta bayt (2-lik)?", ["100", "2048", "1024", "512"], 2], ["Brauzer vazifasi?", ["Formatlash", "BIOS", "Veb-sahifa ochish", "Kuler"], 2], ["Spam nima?", ["Kabel", "RAM", "Keraksiz ommaviy xabar", "CPU"], 2], ["Bulutli xotira?", ["HDMI", "DVD", "Google Drive", "VGA"], 2], ["Antivirus vazifasi?", ["Arxivlash", "Rasm chizish", "Zararli kodni aniqlash", "Ovoz"], 2], ["Fishing nima?", ["Kesh", "Tezlik", "Soxta havola orqali ma’lumot olish", "Shrift"], 2], ["1 MB nechta KB?", ["1000", "512", "256", "1024"], 3], ["1 GB nechta MB?", ["128", "100", "1024", "64"], 2], ["URL nima?", ["Drayver", "Veb-manzil", "Parol", "Format"], 1], ["Qidiruv tizimi?", ["Calc", "Paint", "Google", "Word"], 2], ["Shaxsiy ma’lumotni himoyalash?", ["2FA yoqish", "Ochish", "Yozish", "Parolni ulashish"], 0], ["PDF formatning ustunligi?", ["Arxiv", "Ko‘rinish o‘zgarmaydi", "Video", "Ovozli"], 1], ["Elektron pochta belgisi?", ["$", "#", "&", "@"], 3], ["Offlayn rejim?", ["Strim", "Onlayn", "Yuklash", "Internetsiz ishlash"], 3], ["Drayver nima?", ["Matn", "Qurilma boshqaruv dasturi", "Jadval", "Rasm"], 1], ["Kesh tozalash nima beradi?", ["HDD buzadi", "Monitorni o‘chiradi", "Kechikishni kamaytiradi", "BIOS o‘chiradi"], 2], ["HTTPS belgisi?", ["Arxiv", "Rasm", "Audio", "Xavfsiz ulanish"], 3], ["QR-kod nima?", ["2D matritsa kodi", "Kabel", "Protsessor", "Klaviatura"], 0], ["Tarmoq protokoli?", ["TCP/IP", "EXE", "JPG", "DOCX"], 0], ["Yuklab olish (Download)?", ["O‘chirish", "Skaner", "Chop", "Serverdan qurilmaga olish"], 3], ["Mualliflik huquqi belgisi?", ["§", "®", "™", "©"], 3], ["Rezerv nusxa (Backup)?", ["Fon", "Kursor", "Virus", "Zaxira ko‘chirma"], 3], ["Katta faylni yuborish usuli?", ["BIOS", "Bulut havolasi", "CMD", "SMS"], 1], ["Raqamli iz nima?", ["Klaviatura", "Kabel", "Tarmoqdagi faoliyat izi", "Kuler"], 2]], "6-B": [["Kuchli parol belgisi?", ["qwerty", "Harf+raqam+belgi", "12345", "Sana"], 1], ["1 KB nechta bayt (2-lik)?", ["512", "100", "2048", "1024"], 3], ["Brauzer vazifasi?", ["Veb-sahifa ochish", "Formatlash", "BIOS", "Kuler"], 0], ["Spam nima?", ["RAM", "Kabel", "CPU", "Keraksiz ommaviy xabar"], 3], ["Bulutli xotira?", ["VGA", "HDMI", "DVD", "Google Drive"], 3], ["Antivirus vazifasi?", ["Arxivlash", "Rasm chizish", "Ovoz", "Zararli kodni aniqlash"], 3], ["Fishing nima?", ["Kesh", "Soxta havola orqali ma’lumot olish", "Shrift", "Tezlik"], 1], ["1 MB nechta KB?", ["256", "512", "1000", "1024"], 3], ["1 GB nechta MB?", ["1024", "100", "64", "128"], 0], ["URL nima?", ["Drayver", "Veb-manzil", "Parol", "Format"], 1], ["Qidiruv tizimi?", ["Paint", "Calc", "Google", "Word"], 2], ["Shaxsiy ma’lumotni himoyalash?", ["Ochish", "Yozish", "2FA yoqish", "Parolni ulashish"], 2], ["PDF formatning ustunligi?", ["Video", "Ovozli", "Arxiv", "Ko‘rinish o‘zgarmaydi"], 3], ["Elektron pochta belgisi?", ["&", "$", "#", "@"], 3], ["Offlayn rejim?", ["Internetsiz ishlash", "Onlayn", "Yuklash", "Strim"], 0], ["Drayver nima?", ["Jadval", "Matn", "Rasm", "Qurilma boshqaruv dasturi"], 3], ["Kesh tozalash nima beradi?", ["HDD buzadi", "Monitorni o‘chiradi", "BIOS o‘chiradi", "Kechikishni kamaytiradi"], 3], ["HTTPS belgisi?", ["Rasm", "Audio", "Xavfsiz ulanish", "Arxiv"], 2], ["QR-kod nima?", ["Kabel", "Protsessor", "2D matritsa kodi", "Klaviatura"], 2], ["Tarmoq protokoli?", ["EXE", "TCP/IP", "DOCX", "JPG"], 1], ["Yuklab olish (Download)?", ["Serverdan qurilmaga olish", "Chop", "O‘chirish", "Skaner"], 0], ["Mualliflik huquqi belgisi?", ["™", "®", "©", "§"], 2], ["Rezerv nusxa (Backup)?", ["Kursor", "Zaxira ko‘chirma", "Fon", "Virus"], 1], ["Katta faylni yuborish usuli?", ["CMD", "Bulut havolasi", "BIOS", "SMS"], 1], ["Raqamli iz nima?", ["Kuler", "Kabel", "Klaviatura", "Tarmoqdagi faoliyat izi"], 3]], "7-A": [["Algoritm xossalariga kirmaydiganini toping.", ["Tasodifiylik", "Ommaviylik", "Diskretlik", "Aniqlik"], 0], ["Blok-sxemada shart tekshirish shakli qaysi?", ["To‘g‘ri to‘rtburchak", "Parallelogramm", "Oval", "Romb"], 3], ["Takrorlanuvchi jarayon nima deyiladi?", ["Shablon", "Tarmoq", "Sikl", "Katalog"], 2], ["Mantiqiy AND amalida natija qachon TRUE bo‘ladi?", ["Ikkalasi ham TRUE", "Ikkalasi ham FALSE", "Hech qachon", "Kamida bittasi TRUE"], 0], ["Kirish-chiqish ma’lumotlari blok-sxemada qanday belgilanadi?", ["Parallelogramm", "Doira", "Uchburchak", "Chiziq"], 0], ["Boshlash va tugash bloki shakli?", ["Kvadrat", "Romb", "Oval", "Trapetsiya"], 2], ["Chiziqli algoritm nima?", ["Faqat ketma-ket amallar", "Rekursiya", "Faqat shart", "Faqat sikl"], 0], ["Mantiqiy OR amali qachon FALSE bo‘ladi?", ["Har doim", "Bittasi TRUE", "Ikkalasi ham FALSE", "Ikkalasi TRUE"], 2], ["NOT amalining vazifasi?", ["Ko‘paytirish", "Qiymatni teskarisiga o‘zgartirish", "Qo‘shish", "Bo‘lish"], 1], ["Xato topish va tuzatish jarayoni?", ["Archiving", "Debugging", "Formatting", "Compiling"], 1], ["O‘zgaruvchi nima?", ["Papka", "Xotiradagi nomlangan katak", "Kabel", "Monitor"], 1], ["Tarmoqlangan algoritm qaysi blokga tayanadi?", ["Boshlash bloki", "Chiqish bloki", "Izoh bloki", "Shart bloki"], 3], ["Cheksiz sikl sababi nima bo‘lishi mumkin?", ["Tez protsessor", "Yaxshi ekran", "Xotira ko‘pligi", "Chiqiq shartining yo‘qligi"], 3], ["Pseudokod nima?", ["Rasm formati", "Audio fayl", "Tabiiy tilga yaqin algoritm yozuvi", "BIOS"], 2], ["Qiymat berish belgisi (algoritmda)?", ["!=", "==", "<>", "<- yoki ="], 3], ["Massiv indeksi odatda nimadan boshlanadi?", ["10", "100", "0", "-1"], 2], ["Ikki sonning kattasini topish uchun nima kerak?", ["Chop etish", "Formatlash", "Shartli taqqoslash", "Arxivlash"], 2], ["Qo‘shish amali qaysi turga kiradi?", ["Tarmoq", "Arifmetik", "Mantiqiy", "Matnli"], 1], ["Algoritmning natijaviyligi nimani bildiradi?", ["Chekli qadamda natija berishi", "Katta hajmi", "Rangli bo‘lishi", "Internet talabi"], 0], ["Qadam-baqadam bajarilish xossasi?", ["Xavfsizlik", "Diskretlik", "Aniqlik", "Ommaviylik"], 1], ["Bitta algoritmni turli masalalarga qo‘llash?", ["Xatolik", "Tasodifiylik", "Ommaviylik", "Keshlash"], 2], ["Shart operatorida 'else' qachon ishlaydi?", ["Hech qachon", "Har doim", "Shart yolg‘on bo‘lganda", "Shart rost bo‘lganda"], 2], ["Tizimli tahlilning birinchi bosqichi?", ["Chop etish", "Reklama", "Masalani anglash", "Kod yozish"], 2], ["Algoritmni tekshirish usuli?", ["Kuler almashtirish", "Izlash jadvali (trace table)", "Formatlash", "USB chiqarish"], 1], ["Yig‘indi hisoblashda boshlang‘ich qiymat?", ["-1", "1", "0", "10"], 2]], "8-A": [["Elektron jadvalda formula qaysi belgi bilan boshlanadi?", ["=", "@", "#", "&"], 0], ["A1:A10 diapazonidagi o‘rtacha qiymat funksiyasi?", ["AVERAGE", "MAX", "SUM", "COUNT"], 0], ["Mutlaq manzilni ko‘rsatuvchi belgi?", ["%", "$", "?", "!"], 1], ["Ma’lumotlar bazasida jadval qatori nima deyiladi?", ["Maydon", "Kalit", "Yozuv (Record)", "Indeks"], 2], ["Filtr (Filter) nima uchun kerak?", ["Sahifa raqamlash", "Shrift o‘zgartirish", "Shartga mos satrlarni ajratish", "Rasm kesish"], 2], ["Eng katta qiymatni topuvchi funksiya?", ["IF", "MAX", "SUM", "MIN"], 1], ["Eng kichik qiymatni topuvchi funksiya?", ["COUNT", "AVG", "MAX", "MIN"], 3], ["Kataklar sonini sanovchi funksiya?", ["SUM", "MAX", "IF", "COUNT"], 3], ["Jadval ustuni va qatori kesishmasi?", ["Makros", "Varaq", "Katak (Cell)", "Diagramma"], 2], ["Shartli hisoblash funksiyasi?", ["IF", "PI", "NOW", "RAND"], 0], ["CSV fayl nimani bildiradi?", ["Audio", "Arxiv", "Video", "Vergul bilan ajratilgan qiymatlar"], 3], ["Diagramma qaysi maqsadda tuziladi?", ["Virus tekshirish", "BIOS", "Ma’lumotni vizual solishtirish", "Parol yaratish"], 2], ["Saralash (Sort) nima qiladi?", ["Tartiblaydi (o‘sish/kamayish)", "Arxivlaydi", "O‘chiradi", "Chop etadi"], 0], ["Aralash manzilga misol?", ["$A1", "$A$1", "A1", "1A"], 0], ["Ma’lumotlar bazasida unikal identifikator?", ["Birlamchi kalit (Primary Key)", "Shrift", "Chegara", "Fon rangi"], 0], ["Yig‘ma jadval (Pivot Table) vazifasi?", ["Guruhlab tahlil qilish", "Ovoz yozish", "Rasm chizish", "Formatlash"], 0], ["Matnni birlashtirish funksiyasi?", ["CONCAT", "MAX", "MIN", "ROUND"], 0], ["Sonni yaxlitlash funksiyasi?", ["ROUND", "SUM", "LEFT", "LEN"], 0], ["Katakda ### chiqsa nimani bildiradi?", ["Virus bor", "Ustun kengligi yetarli emas", "Internet yo‘q", "Formula to‘g‘ri"], 1], ["Ma’lumotlarni tekshirish (Data Validation)?", ["Kattalashtirish", "O‘chirish", "Noto‘g‘ri kiritishni cheklash", "Ranglash"], 2], ["Varaqni muzlatish (Freeze Panes)?", ["Arxivlash", "Sarlavhani ko‘rinadigan saqlash", "Faylni qulflash", "O‘chirish"], 1], ["SUMIF funksiyasi vazifasi?", ["Sana", "Maksimum", "O‘rtacha", "Shart bo‘yicha yig‘indi"], 3], ["Jadval fayli kengaytmasi?", [".mp3", ".png", ".exe", ".xlsx"], 3], ["Satrlar va ustunlarni almashtirish?", ["Transpose", "Crop", "Merge", "Filter"], 0], ["Foiz formati qanday ko‘rsatiladi?", ["%", "@", "&", "#"], 0]], "9-A": [["Python’da ekranga chiqarish funksiyasi?", ["cout", "console.log()", "echo()", "print()"], 3], ["Ro‘yxat (list) qaysi qavs bilan yoziladi?", ["[]", "()", "{}", "<>"], 0], ["type(3.14) natijasi nima?", ["int", "bool", "float", "str"], 2], ["Shart operatori qaysi?", ["for", "if", "import", "def"], 1], ["Ro‘yxat oxiriga element qo‘shuvchi metod?", ["insert_end()", "append()", "push()", "add()"], 1], ["Foydalanuvchidan matn kiritish funksiyasi?", ["read()", "input()", "get()", "scan()"], 1], ["Funksiya e’lon qilish kalit so‘zi?", ["def", "function", "fn", "func"], 0], ["0 dan 4 gacha sonlar ketma-ketligi?", ["range(5,0)", "range(5)", "range(1,4)", "range(4)"], 1], ["Ro‘yxat uzunligini qaytaruvchi funksiya?", ["len()", "count()", "length()", "size()"], 0], ["Bo‘lishda butun qism operatori?", ["**", "%", "/", "//"], 3], ["Qoldiqni hisoblash operatori?", ["//", "%", "*", "/"], 1], ["Darajaga ko‘tarish operatori?", ["**", "^", "//", "pow"], 0], ["O‘zgarmas ketma-ketlik (tuple)?", ["<1, 2>", "[1, 2]", "(1, 2)", "{1, 2}"], 2], ["Kalit-qiymat juftligi tuzilmasi?", ["tuple", "float", "dict", "int"], 2], ["Sikl ichidan chiqish buyrug‘i?", ["break", "end", "stop", "exit"], 0], ["Keyingi iteratsiyaga o‘tish?", ["continue", "pass", "skip", "next"], 0], ["Satrni butun songa o‘tkazish?", ["int('5')", "list('5')", "str('5')", "bool('5')"], 0], ["Tenglikni tekshirish operatori?", ["=", "==", "<>", "!="], 1], ["Faylni ochish funksiyasi?", ["load()", "open()", "readfile()", "file()"], 1], ["Istisnolarni ushlash bloki?", ["def/return", "for/while", "if/else", "try/except"], 3], ["Funksiyadan qiymat qaytarish?", ["yield_all", "back", "return", "send"], 2], ["Modulni ulash kalit so‘zi?", ["using", "include", "require", "import"], 3], ["Bo‘sh blok uchun vaqtinchalik operator?", ["pass", "skip", "void", "null"], 0], ["Ro‘yxatning oxirgi elementi indeksi?", ["1", "0", "-1", "len"], 2], ["Izoh (comment) belgisi?", ["/*", "#", "--", "//"], 1]]};
+
+function getDB() {
+  const raw = localStorage.getItem(DB_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    parsed.attemptLimits = parsed.attemptLimits || {};
+    parsed.deviceLocks = parsed.deviceLocks || {};
+    return parsed;
+  }
+  const init = {
+    roster: JSON.parse(JSON.stringify(INITIAL_ROSTER)),
+    results: {},
+    attemptLimits: {},
+    deviceLocks: {}
+  };
+  localStorage.setItem(DB_KEY, JSON.stringify(init));
+  return init;
+}
+function setDB(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+
+function getLimit(sinf) {
+  const db = getDB();
+  const val = Number(db.attemptLimits[sinf]);
+  return val && val >= 1 ? val : 1;
+}
+
+function initSelects() {
+  const classes = Object.keys(INITIAL_ROSTER);
+  const s1 = document.getElementById("sinfSelect");
+  const s2 = document.getElementById("filterSinf");
+  s1.innerHTML = `<option value="">— Sinfni tanlang —</option>` +
+    classes.map(c => `<option value="${c}">${c} (25 test)</option>`).join("");
+  s2.innerHTML = classes.map(c => `<option value="${c}">${c}</option>`).join("");
+}
+
+function switchTab(tab) {
+  document.getElementById("studentView").style.display = tab === "student" ? "block" : "none";
+  document.getElementById("authView").style.display = tab === "auth" ? "block" : "none";
+  document.getElementById("teacherView").style.display = tab === "teacher" ? "block" : "none";
+  document.getElementById("lockBtn").style.display = isTeacherUnlocked ? "inline-block" : "none";
+  if (tab === "teacher") renderTeacher();
+}
+
+function openTeacherAuth() {
+  if (isTeacherUnlocked) { switchTab("teacher"); return; }
+  document.getElementById("passInput").value = "";
+  document.getElementById("authMsg").textContent = "";
+  switchTab("auth");
+}
+function checkPass() {
+  if (document.getElementById("passInput").value === TEACHER_PASS) {
+    isTeacherUnlocked = true;
+    switchTab("teacher");
+  } else {
+    document.getElementById("authMsg").textContent = "Parol noto‘g‘ri!";
+  }
+}
+function lockTeacher() { isTeacherUnlocked = false; switchTab("student"); }
+
+function onStudentClassChange() {
+  const sinf = document.getElementById("sinfSelect").value;
+  const sel = document.getElementById("studentSelect");
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("attemptInfo").textContent = "";
+  if (!sinf) {
+    sel.innerHTML = `<option value="">— Avval sinfni tanlang —</option>`;
+    sel.disabled = true;
+    document.getElementById("quizGate").style.display = "block";
+    document.getElementById("quizGate").innerHTML = `Avval <b>sinf</b>ni va <b>ism-familiya</b>ngizni tanlang — shundan keyin 25 talik test chiqadi.`;
+    return;
+  }
+  const db = getDB();
+  const list = db.roster[sinf] || [];
+  sel.innerHTML = `<option value="">— Ism-familiyani tanlang (${list.length} nafar) —</option>` +
+    list.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join("");
+  sel.disabled = false;
+  document.getElementById("quizGate").style.display = "block";
+  document.getElementById("quizGate").innerHTML = `Sinf tanlandi (${sinf}). Endi <b>ism-familiya</b>ngizni tanlang. Ruxsat etilgan urinishlar: <b>${getLimit(sinf)}</b> ta.`;
+}
+
+function onStudentNameChange() {
+  const sinf = document.getElementById("sinfSelect").value;
+  const fish = document.getElementById("studentSelect").value;
+  activeSession = null;
+  if (!sinf || !fish) {
+    document.getElementById("quizArea").style.display = "none";
+    document.getElementById("attemptInfo").textContent = "";
+    document.getElementById("quizGate").style.display = "block";
+    return;
+  }
+  const db = getDB();
+  const myDev = getDeviceId();
+  db.deviceLocks[sinf] = db.deviceLocks[sinf] || {};
+  const lockedDev = db.deviceLocks[sinf][fish];
+
+  const rec = (db.results[sinf] && db.results[sinf][fish]) || null;
+  const attempts = rec ? rec.attempts : 0;
+  const limit = getLimit(sinf);
+
+  document.getElementById("attemptInfo").innerHTML =
+    `Urinishlar: <b>${attempts} / ${limit}</b>` + (rec ? ` | Oxirgi natija: <b>${rec.score} / ${rec.total}</b>` : "");
+
+  if (lockedDev && lockedDev !== myDev) {
+    document.getElementById("quizArea").style.display = "none";
+    document.getElementById("quizGate").style.display = "block";
+    document.getElementById("quizGate").innerHTML =
+      `<div class="banner-lock"><b>Taqiqlangan!</b> <b>${fish}</b> (${sinf}) boshqa qurilmaga biriktirilgan. Bir o‘quvchi boshqa o‘quvchining testini ishlay olmaydi. Agar qurilma o‘zgargan bo‘lsa, o‘qituvchi bo‘limidan blokni yeching.</div>`;
+    return;
+  }
+
+  if (attempts >= limit) {
+    document.getElementById("quizArea").style.display = "none";
+    document.getElementById("quizGate").style.display = "block";
+    document.getElementById("quizGate").innerHTML =
+      `<div class="banner-warn"><b>Urinish limiti tugagan!</b> Siz bu testni <b>${attempts}</b> marta ishladingiz (limit: ${limit}). Qayta ishlash uchun o‘qituvchiga murojaat qiling.</div>`;
+    return;
+  }
+
+  // Bind student to this device on first open
+  if (!lockedDev) {
+    db.deviceLocks[sinf][fish] = myDev;
+    setDB(db);
+  }
+
+  activeSession = { sinf, fish, deviceId: myDev };
+  document.getElementById("quizGate").style.display = "none";
+  document.getElementById("quizArea").style.display = "block";
+  renderQuiz(sinf);
+}
+
+function renderQuiz(sinf) {
+  const qs = BANK[sinf] || [];
+  document.getElementById("quizContainer").innerHTML = qs.map((item, idx) => `
+    <div class="q">
+      <div><b>${idx + 1}. ${item[0]}</b></div>
+      ${item[1].map((opt, oi) =>
+        `<label><input type="radio" name="q_${idx}" value="${oi}"> <b>${LETTERS[oi]})</b> ${opt}</label>`
+      ).join("")}
+    </div>
+  `).join("");
+}
+
+function finishQuiz() {
+  const sinf = document.getElementById("sinfSelect").value;
+  const fish = document.getElementById("studentSelect").value;
+  if (!sinf || !fish || !activeSession || activeSession.sinf !== sinf || activeSession.fish !== fish) {
+    alert("Sessiya mos kelmadi! Iltimos, sinf va ism-familiyani qaytadan tanlang.");
+    return;
+  }
+
+  const db = getDB();
+  const myDev = getDeviceId();
+  const lockedDev = db.deviceLocks[sinf] && db.deviceLocks[sinf][fish];
+  if (lockedDev && lockedDev !== myDev) {
+    alert("Bu o‘quvchi boshqa qurilmaga biriktirilgan. Test yuborilmadi!");
+    return;
+  }
+  db.results[sinf] = db.results[sinf] || {};
+  const prev = db.results[sinf][fish] || { attempts: 0, history: [] };
+  const limit = getLimit(sinf);
+
+  if (prev.attempts >= limit) {
+    alert("Urinish limiti tugagan!");
+    return;
+  }
+
+  const qs = BANK[sinf] || [];
+  let score = 0;
+  qs.forEach((item, idx) => {
+    const picked = document.querySelector(`input[name="q_${idx}"]:checked`);
+    if (picked && Number(picked.value) === item[2]) score++;
+  });
+
+  const newAttempts = prev.attempts + 1;
+  const nowStr = new Date().toLocaleString();
+  const history = Array.isArray(prev.history) ? prev.history : [];
+  history.push({ score, total: qs.length, time: nowStr });
+
+  db.results[sinf][fish] = {
+    score,
+    total: qs.length,
+    time: nowStr,
+    attempts: newAttempts,
+    retook: newAttempts > 1,
+    history
+  };
+  setDB(db);
+
+  // Natija bannerini ko'rsatib, testni yopish va bosh oynaga qaytish
+  const retakeText = newAttempts > 1 ? ` (<b>Qayta ishladi</b> — ${newAttempts}-urinish)` : " (1-urinish)";
+  document.getElementById("lastSubmitBanner").innerHTML =
+    `<div class="banner-ok"><b>${fish}</b> (${sinf}) testni yakunladi: <b>${score} / ${qs.length}</b> ta to‘g‘ri${retakeText}. Vaqt: ${nowStr}</div>`;
+
+  document.getElementById("quizArea").style.display = "none";
+  document.getElementById("quizContainer").innerHTML = "";
+  document.getElementById("sinfSelect").value = "";
+  document.getElementById("studentSelect").innerHTML = `<option value="">— Avval sinfni tanlang —</option>`;
+  document.getElementById("studentSelect").disabled = true;
+  document.getElementById("attemptInfo").textContent = "";
+  document.getElementById("quizGate").style.display = "block";
+  document.getElementById("quizGate").innerHTML = `Test yakunlandi va bosh oynaga qaytdi. Keyingi o‘quvchi uchun <b>sinf</b> va <b>ism-familiya</b>ni tanlang.`;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function saveAttemptLimit() {
+  if (!isTeacherUnlocked) return;
+  const sinf = document.getElementById("filterSinf").value;
+  const limit = Math.max(1, Math.min(20, Number(document.getElementById("attemptLimitInput").value) || 1));
+  const db = getDB();
+  db.attemptLimits[sinf] = limit;
+  setDB(db);
+  renderTeacher();
+  alert(`${sinf} uchun urinish limiti ${limit} taga o‘rnatildi.`);
+}
+
+function saveRosterFromText() {
+  if (!isTeacherUnlocked) return;
+  const sinf = document.getElementById("filterSinf").value;
+  const lines = document.getElementById("rosterText").value
+    .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const db = getDB();
+  db.roster[sinf] = [...new Set(lines)];
+  setDB(db);
+  renderTeacher();
+  alert(`${sinf} ro‘yxati saqlandi (${db.roster[sinf].length} nafar).`);
+}
+
+function handleFileUpload(e) {
+  if (!isTeacherUnlocked) return;
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/)
+      .map(line => line.split(",")[0].replace(/^"|"$/g, "").trim()).filter(Boolean);
+    document.getElementById("rosterText").value = lines.join("\n");
+    saveRosterFromText();
+  };
+  reader.readAsText(file, "utf-8");
+}
+
+function renderTeacher() {
+  if (!isTeacherUnlocked) return;
+  const sinf = document.getElementById("filterSinf").value;
+  const limit = getLimit(sinf);
+  document.getElementById("attemptLimitInput").value = limit;
+
+  const db = getDB();
+  const roster = db.roster[sinf] || [];
+  const res = db.results[sinf] || {};
+  const locks = db.deviceLocks[sinf] || {};
+  document.getElementById("rosterText").value = roster.join("\n");
+
+  const tSel = document.getElementById("teacherStudentSelect");
+  const prevPick = tSel.value;
+  tSel.innerHTML = roster.map(n => `<option value="${n.replace(/"/g, '&quot;')}">${n}</option>`).join("");
+  if (prevPick && roster.includes(prevPick)) tSel.value = prevPick;
+
+  let doneCount = 0;
+  let retakeCount = 0;
+  document.getElementById("teacherBody").innerHTML = roster.map((fish, i) => {
+    const r = res[fish];
+    const att = r ? (r.attempts || 1) : 0;
+    const isRetake = att > 1;
+    const dev = locks[fish];
+    if (r) doneCount++;
+    if (isRetake) retakeCount++;
+    return `<tr>
+      <td>${i + 1}</td>
+      <td>${fish}</td>
+      <td class="${r ? "ok" : "no"}">${r ? "Ishladi" : "Ishlamadi"}</td>
+      <td class="${isRetake ? "re" : ""}">${isRetake ? "Qayta ishladi" : "—"}</td>
+      <td>${att} / ${limit}</td>
+      <td>${r ? `${r.score} / ${r.total}` : "—"}</td>
+      <td>${r ? r.time : "—"}</td>
+      <td class="muted">${dev ? dev : "Biriktirilmagan"}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("statsBox").innerHTML =
+    `<span>Jami: ${roster.length}</span>
+     <span class="ok">Ishladi: ${doneCount}</span>
+     <span class="re">Qayta ishladi: ${retakeCount}</span>
+     <span class="no">Ishlamadi: ${roster.length - doneCount}</span>
+     <span>Limit: ${limit} urinish</span>`;
+}
+
+function exportCSV() {
+  if (!isTeacherUnlocked) return;
+  const sinf = document.getElementById("filterSinf").value;
+  const limit = getLimit(sinf);
+  const db = getDB();
+  const roster = db.roster[sinf] || [];
+  const res = db.results[sinf] || {};
+  let csv = "Sinf,FISH,Holat,Qayta ishladi,Urinishlar,Limit,Ball,Vaqt\n";
+  roster.forEach(fish => {
+    const r = res[fish];
+    const att = r ? (r.attempts || 1) : 0;
+    const isRetake = att > 1 ? "Ha" : "Yoq";
+    csv += `"${sinf}","${fish}","${r ? "Ishladi" : "Ishlamadi"}","${isRetake}","${att}","${limit}","${r ? `${r.score}/${r.total}` : ""}","${r ? r.time : ""}"\n`;
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${sinf}_25test_nazorat.csv`;
+  a.click();
+}
+
+function unlockSelectedStudentDevice() {
+  if (!isTeacherUnlocked) return;
+  const sinf = document.getElementById("filterSinf").value;
+  const fish = document.getElementById("teacherStudentSelect").value;
+  if (!fish) return;
+  const db = getDB();
+  if (db.deviceLocks[sinf]) delete db.deviceLocks[sinf][fish];
+  setDB(db);
+  renderTeacher();
+  alert(`${fish} (${sinf}) uchun qurilma bog‘lanishi yechildi.`);
+}
+
+function resetResults() {
+  if (!isTeacherUnlocked) return;
+  const sinf = document.getElementById("filterSinf").value;
+  if (!confirm(`${sinf} bo‘yicha natijalar va urinishlar o‘chirilsinmi?`)) return;
+  const db = getDB();
+  db.results[sinf] = {};
+  setDB(db);
+  renderTeacher();
+}
+
+initSelects();
+onStudentClassChange();
+</script>
+</body>
+</html>
